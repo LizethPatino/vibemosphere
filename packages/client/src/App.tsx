@@ -4,6 +4,7 @@ import musicTexture from './assets/music-texture.png';
 import nightTexture from './assets/night-texture.png';
 import { validateIllustrationExif } from './illustrationExif';
 import Loading from './components/Loading';
+import { API_URL } from './config';
 import { UploadScreen } from './screens/UploadScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { FeedbackScreen } from './screens/FeedbackScreen';
@@ -12,7 +13,7 @@ const VibeMapScreen = lazy(() =>
   import('./screens/VibeMapScreen').then((m) => ({ default: m.VibeMapScreen }))
 );
 
-const ANALYZE_ENDPOINT = 'http://localhost:3001/api/analyze';
+const ANALYZE_ENDPOINT = `${API_URL}/api/analyze`;
 const TRANSIENT_RETRY_DELAYS_MS = [1000, 3000] as const;
 const TRANSIENT_ERROR_MESSAGE =
   "Couldn't read this one right now. Sometimes the mirror clouds over. Want to try again?";
@@ -186,7 +187,7 @@ function App() {
 
   useEffect(() => {
     const sessionId = getSessionId();
-    fetch('http://localhost:3001/api/entries', {
+    fetch(`${API_URL}/api/entries`, {
       headers: { 'x-session-id': sessionId },
     })
       .then((r) => r.json())
@@ -327,7 +328,7 @@ function App() {
     if (!image || !result) return;
     const sessionId = getSessionId();
     try {
-      await fetch('http://localhost:3001/api/entries', {
+      await fetch(`${API_URL}/api/entries`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

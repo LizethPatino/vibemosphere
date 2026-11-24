@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { MoodResponse } from '@vibemosphere/shared';
 import Loading from '../components/Loading';
+import { API_URL } from '../config';
 import { JournalFooter } from '../components/JournalFooter';
 
 const REFINE_PHRASES_EARLY = [
@@ -157,7 +158,7 @@ export function FeedbackScreen({
 
                       setRefining(true);
                       try {
-                        const response = await fetch('http://localhost:3001/api/refine', {
+                        const response = await fetch(`${API_URL}/api/refine`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({

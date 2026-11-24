@@ -1,3 +1,4 @@
+import { API_URL } from '../config';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getEntryCoordinates, sanitizeMoodTags } from '@vibemosphere/shared';
 
@@ -93,7 +94,7 @@ export function VibeMapScreen({ nightTexture, musicTexture, onBack }: Props) {
 
   useEffect(() => {
     const sessionId = getSessionId();
-    fetch('http://localhost:3001/api/entries', {
+    fetch(`${API_URL}/api/entries`, {
       headers: { 'x-session-id': sessionId },
     })
       .then((r) => r.json())

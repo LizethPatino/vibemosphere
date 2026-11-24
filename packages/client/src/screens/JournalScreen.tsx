@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { API_URL } from '../config';
 
 type JournalEntry = {
   id: string;
@@ -521,7 +522,7 @@ const JournalEntryList = memo(function JournalEntryList({
     };
     setInsightLoadingByGroup((current) => ({ ...current, [group.weekKey]: true }));
 
-    fetch('http://localhost:3001/api/insight', {
+    fetch(`${API_URL}/api/insight`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -720,7 +721,7 @@ export function JournalScreen({ nightTexture, musicTexture, onBack, onVibeMap }:
 
   useEffect(() => {
     const sessionId = getSessionId();
-    fetch('http://localhost:3001/api/entries', {
+    fetch(`${API_URL}/api/entries`, {
       headers: { 'x-session-id': sessionId },
     })
       .then((r) => r.json())
