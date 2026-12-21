@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MoodResponse } from '@vibemosphere/shared';
+import { api, isDemo } from '../api';
 import Loading from '../components/Loading';
 import { JournalFooter } from '../components/JournalFooter';
 
@@ -58,6 +59,7 @@ export function FeedbackScreen({
   const [saved, setSaved] = useState(false);
   const [selectedChip, setSelectedChip] = useState<string | null>(null);
   const [refining, setRefining] = useState(false);
+  const refineOptions = api.getRefineOptions(image);
   const CHAR_LIMIT = 120;
 
   useEffect(() => {
@@ -100,7 +102,7 @@ export function FeedbackScreen({
               </div>
             )}
 
-            {!manualOnly && (
+            {!manualOnly && refineOptions.length > 0 && (
               <div
                 className={`feedback-opt${selected === 'refine' ? ' feedback-opt--sel' : ''}`}
                 onClick={() => setSelected('refine')}
@@ -108,7 +110,7 @@ export function FeedbackScreen({
                 <span className="feedback-opt__icon">🌿</span>
                 <div className="feedback-opt__body">
                   <p className="feedback-opt__title">Close, let&apos;s refine it</p>
-                  <p className="feedback-opt__desc">Tell the AI what to adjust</p>
+                  <p className="feedback-opt__desc">{isDemo ? 'Try one of the saved refinements' : 'Tell the AI what to adjust'}</p>
                 </div>
               </div>
             )}
@@ -117,7 +119,7 @@ export function FeedbackScreen({
               <div className="feedback-panel">
                 <p className="feedback-panel__label">What&apos;s off?</p>
                 <div className="feedback-refine-chips">
-                  {['Lighter', 'Deeper', 'Warmer', 'Cooler', 'More energetic', 'More still', 'More hopeful', 'More nostalgic'].map((chip) => (
+                  {refineOptions.map((chip) => (
                     <button
                       key={chip}
                       type="button"
@@ -131,16 +133,18 @@ export function FeedbackScreen({
                     </button>
                   ))}
                 </div>
-                <textarea
-                  className="feedback-textarea"
-                  placeholder="Or describe what's off…"
-                  value={refineText}
-                  onChange={(e) => {
-                    setRefineText(e.target.value);
-                    setSelectedChip(null);
-                  }}
-                  rows={2}
-                />
+                {!isDemo && (
+                  <textarea
+                    className="feedback-textarea"
+                    placeholder="Or describe what's off…"
+                    value={refineText}
+                    onChange={(e) => {
+                      setRefineText(e.target.value);
+                      setSelectedChip(null);
+                    }}
+                    rows={2}
+                  />
+                )}
                 {refining ? (
                   <Loading
                     phrasesEarly={REFINE_PHRASES_EARLY}
@@ -157,16 +161,7 @@ export function FeedbackScreen({
 
                       setRefining(true);
                       try {
-                        const response = await fetch('http://localhost:3001/api/refine', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            image,
-                            currentVibe: result,
-                            refinement,
-                          }),
-                        });
-                        const newResult = await response.json();
+                        const newResult = await api.refine(image, result, refinement);
                         onRefined(newResult, refinement);
                       } catch (error) {
                         console.error('Error refining:', error);

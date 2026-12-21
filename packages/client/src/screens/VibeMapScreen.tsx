@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getEntryCoordinates, sanitizeMoodTags } from '@vibemosphere/shared';
-
-type MapEntry = {
-  id: string;
-  created_at: string;
-  image_url: string;
-  vibe_title: string;
-  own_title?: string;
-  mood_tags: string[];
-};
+import { api } from '../api';
+import type { JournalEntry } from '../api/types';
 
 type Period = 'all' | 'month' | 'week';
 
@@ -17,15 +10,6 @@ type Props = {
   musicTexture: string;
   onBack: () => void;
 };
-
-function getSessionId(): string {
-  let sessionId = localStorage.getItem('vibe_session_id');
-  if (!sessionId) {
-    sessionId = crypto.randomUUID();
-    localStorage.setItem('vibe_session_id', sessionId);
-  }
-  return sessionId;
-}
 
 function getWeekStart(date: Date): Date {
   const weekStart = new Date(date);
@@ -49,7 +33,7 @@ function getMonthKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function filterByPeriod(entries: MapEntry[], period: Period): MapEntry[] {
+function filterByPeriod(entries: JournalEntry[], period: Period): JournalEntry[] {
   if (period === 'all') return entries;
 
   const now = new Date();
@@ -79,7 +63,7 @@ function getQuadrantDotClass(x: number, y: number): string {
 }
 
 export function VibeMapScreen({ nightTexture, musicTexture, onBack }: Props) {
-  const [entries, setEntries] = useState<MapEntry[]>([]);
+  const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [period, setPeriod] = useState<Period>('all');
@@ -92,14 +76,10 @@ export function VibeMapScreen({ nightTexture, musicTexture, onBack }: Props) {
   }, []);
 
   useEffect(() => {
-    const sessionId = getSessionId();
-    fetch('http://localhost:3001/api/entries', {
-      headers: { 'x-session-id': sessionId },
-    })
-      .then((r) => r.json())
-      .then((data: { entries?: MapEntry[] } | MapEntry[]) => {
-        const list = Array.isArray(data) ? data : data.entries ?? [];
-        setEntries(Array.isArray(list) ? list : []);
+    api
+      .getEntries()
+      .then((list) => {
+        setEntries(list);
         setLoading(false);
       })
       .catch(() => {

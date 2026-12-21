@@ -38,6 +38,7 @@ body {
 
 .journal-shell {
   position: relative;
+  overflow-x: clip;
   z-index: 0;
   width: 100%;
   display: flex;
@@ -2879,4 +2880,71 @@ code {
   line-height: 1.35;
   text-align: center;
   color: var(--text-primary-body);
+}
+
+/* Demo mode: pick a drawing instead of uploading one */
+.demo-gallery {
+  position: relative;
+  z-index: 2;
+  margin: 1.5rem auto 0;
+  max-width: 26rem;
+}
+
+.demo-gallery__strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+}
+
+.demo-gallery__item {
+  box-sizing: border-box;
+  width: 4.75rem;
+  padding: 0.3rem 0.3rem 0.75rem;
+  border: 1px solid var(--border-neutral-soft);
+  border-radius: 2px;
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-card-stack);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.demo-gallery__item:nth-child(odd) {
+  transform: rotate(-2deg);
+}
+
+.demo-gallery__item:nth-child(even) {
+  transform: rotate(1.5deg);
+}
+
+.demo-gallery__item:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.demo-gallery__item[aria-pressed='true'],
+.demo-gallery__item:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 2px;
+}
+
+.demo-gallery__item:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.demo-gallery__item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.demo-gallery__note {
+  margin: 1rem auto 0;
+  max-width: 21rem;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-align: center;
 }

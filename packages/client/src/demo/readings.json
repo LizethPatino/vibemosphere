@@ -1,0 +1,47 @@
+{
+  "drawings": [
+    {
+      "id": "letter",
+      "image": "/demo/letter.webp",
+      "alt": "A girl in a pink and lilac dress reading a letter",
+      "reading": {
+        "stamp": {
+          "title": "Gentle Wonder",
+          "moodTags": ["content", "tender", "whimsical"],
+          "music": "Butterflies – Kacey Musgraves",
+          "description": "What I read here is a moment of quiet delight. Her wide, soft gaze at the letter is where the drawing's gentle anticipation lives."
+        },
+        "reflection": {
+          "quote": {
+            "text": "To be surprised, to wonder, is to begin to understand.",
+            "author": "José Ortega y Gasset",
+            "source": "The Revolt of the Masses"
+          }
+        }
+      },
+      "refinements": {}
+    },
+    {
+      "id": "news",
+      "image": "/demo/news.webp",
+      "alt": "A dog with round glasses and a bow tie reading a newspaper",
+      "reading": {
+        "stamp": {
+          "title": "Soft Pondering",
+          "moodTags": ["content", "peaceful", "wistful"],
+          "music": "Promise – Laufey",
+          "description": "What I see is a quiet moment of gentle pondering. The soft, small thought bubbles above the head suggest a delicate internal process, rather than a strong reaction to the news itself."
+        },
+        "reflection": {
+          "quote": {
+            "text": "It is not what you look at that matters, it's what you see.",
+            "author": "Henry David Thoreau",
+            "source": "Walden"
+          }
+        }
+      },
+      "refinements": {}
+    }
+  ],
+  "insights": {}
+}
