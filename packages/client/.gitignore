@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Original drawings used by scripts/capture-demo.mjs
+demo-source

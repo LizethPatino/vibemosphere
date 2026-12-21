@@ -140,7 +140,24 @@ You need Node.js, a Gemini API key, a Spotify developer app and a Supabase proje
    npm run client
    ```
 
-The client expects the API at `http://localhost:3001`.
+The client expects the API at `http://localhost:3001`. Set `VITE_API_URL` to point it somewhere else.
+
+## Demo mode
+
+The demo runs without a server or any API keys. Visitors pick one of my illustrations, see a reading the app really produced, and keep a journal and a map in their own browser.
+
+```bash
+npm run demo          # run it locally
+npm run build:demo    # static build in packages/client/dist (used by vercel.json)
+```
+
+To change the drawings, put them in `packages/client/demo-source/` (for example `dream-keeper.png`), start the server with `npm run server`, and run:
+
+```bash
+npm run capture:demo
+```
+
+This saves each reading and its refinements in `packages/client/src/demo/readings.json`. Drawings that are already saved are skipped; add `-- --redo dream-keeper` to read one again.
 
 ## Scope and roadmap
 

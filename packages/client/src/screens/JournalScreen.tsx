@@ -8,20 +8,9 @@ import {
   type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
-
-type JournalEntry = {
-  id: string;
-  created_at: string;
-  image_url: string;
-  vibe_title: string;
-  mood_tags: string[];
-  music: string;
-  music_url?: string;
-  why_text: string;
-  feedback_type: 'yes' | 'refined' | 'own';
-  personal_note?: string;
-  own_title?: string;
-};
+import { api } from '../api';
+import { getSessionId } from '../api/session';
+import type { JournalEntry } from '../api/types';
 
 type JournalGroup = {
   label: string;
@@ -37,15 +26,6 @@ type Props = {
   onBack: () => void;
   onVibeMap: () => void;
 };
-
-function getSessionId(): string {
-  let sessionId = localStorage.getItem('vibe_session_id');
-  if (!sessionId) {
-    sessionId = crypto.randomUUID();
-    localStorage.setItem('vibe_session_id', sessionId);
-  }
-  return sessionId;
-}
 
 function getWeekStart(date: Date): Date {
   const weekStart = new Date(date);
@@ -265,7 +245,7 @@ const PolaroidCard = memo(function PolaroidCard({
         ))}
       </div>
 
-      {songTitle && <p className="vjcard__song">♪ {songTitle}</p>}
+      {songTitle && entry.music !== '__unvalidated__' && <p className="vjcard__song">♪ {songTitle}</p>}
 
       {entry.feedback_type === 'refined' && (
         <span className="vjcard__badge" title="Vibe was refined">
@@ -521,21 +501,14 @@ const JournalEntryList = memo(function JournalEntryList({
     };
     setInsightLoadingByGroup((current) => ({ ...current, [group.weekKey]: true }));
 
-    fetch('http://localhost:3001/api/insight', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-session-id': sessionId,
-      },
-      body: JSON.stringify({
+    api
+      .getInsight({
         moodTags: group.entries.flatMap((entry) => entry.mood_tags),
         periodLabel: group.label,
         periodKind: group.kind,
-      }),
-    })
-      .then((response) => response.json())
-      .then((data: { insight?: string }) => {
-        const nextInsight = data.insight?.trim();
+      })
+      .then((insight) => {
+        const nextInsight = insight?.trim();
         if (!nextInsight) return;
 
         const nextValue = { entrySignature, insight: nextInsight };
@@ -719,14 +692,10 @@ export function JournalScreen({ nightTexture, musicTexture, onBack, onVibeMap }:
   }, [activeGroupIndex, activeTag, weekTags]);
 
   useEffect(() => {
-    const sessionId = getSessionId();
-    fetch('http://localhost:3001/api/entries', {
-      headers: { 'x-session-id': sessionId },
-    })
-      .then((r) => r.json())
-      .then((data: { entries?: JournalEntry[] } | JournalEntry[]) => {
-        const list = Array.isArray(data) ? data : data.entries ?? [];
-        setEntries(Array.isArray(list) ? list : []);
+    api
+      .getEntries()
+      .then((list) => {
+        setEntries(list);
         setLoading(false);
       })
       .catch(() => {

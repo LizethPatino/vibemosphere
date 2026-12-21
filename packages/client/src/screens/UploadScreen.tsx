@@ -1,4 +1,6 @@
 import { type ChangeEvent } from 'react';
+import { isDemo } from '../api';
+import { DemoGallery } from '../components/DemoGallery';
 import Loading from '../components/Loading';
 import { JournalFooter } from '../components/JournalFooter';
 
@@ -13,6 +15,7 @@ type Props = {
   uploadError: string | null;
   analyzeError: { message: string } | null;
   onImageChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onSelectDrawing: (image: string) => void;
   onAnalyze: () => void;
   onDescribeItMyself: () => void;
   onGoToJournal: () => void;
@@ -29,6 +32,7 @@ export function UploadScreen({
   uploadError,
   analyzeError,
   onImageChange,
+  onSelectDrawing,
   onAnalyze,
   onDescribeItMyself,
   onGoToJournal,
@@ -58,17 +62,19 @@ export function UploadScreen({
             <div className={`polaroid${polaroidBusy ? ' polaroid--observing' : ''}`}>
               <label
                 className={`polaroid__photo${polaroidBusy ? ' polaroid__photo--interpreting' : ''}`}
-                htmlFor="polaroid-upload"
+                htmlFor={isDemo ? undefined : 'polaroid-upload'}
                 aria-busy={polaroidBusy}
               >
-                <input
-                  id="polaroid-upload"
-                  className="polaroid__file"
-                  type="file"
-                  accept="image/*"
-                  onChange={onImageChange}
-                  disabled={loading}
-                />
+                {!isDemo && (
+                  <input
+                    id="polaroid-upload"
+                    className="polaroid__file"
+                    type="file"
+                    accept="image/*"
+                    onChange={onImageChange}
+                    disabled={loading}
+                  />
+                )}
                 {image ? (
                   <>
                     <img
@@ -80,8 +86,12 @@ export function UploadScreen({
                   </>
                 ) : (
                   <div className="polaroid__placeholder">
-                    <span className="polaroid__placeholder-label">Drop your art here</span>
-                    <span className="polaroid__placeholder-hint">Images up to 10MB</span>
+                    <span className="polaroid__placeholder-label">
+                      {isDemo ? 'Pick a drawing below' : 'Drop your art here'}
+                    </span>
+                    {!isDemo && (
+                      <span className="polaroid__placeholder-hint">Images up to 10MB</span>
+                    )}
                   </div>
                 )}
               </label>
@@ -133,6 +143,10 @@ export function UploadScreen({
               )}
             </div>
           </>
+        )}
+
+        {isDemo && (
+          <DemoGallery selectedImage={image} disabled={loading} onSelect={onSelectDrawing} />
         )}
 
         <JournalFooter onGoToJournal={onGoToJournal} />

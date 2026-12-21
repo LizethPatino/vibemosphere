@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState, type ChangeEvent } from 'react';
 import type { MoodResponse } from '@vibemosphere/shared';
 import musicTexture from './assets/music-texture.png';
 import nightTexture from './assets/night-texture.png';
+import { api, isDemo } from './api';
+import { isAnalyzeRequestFailure, isOffline, type AnalyzeErrorKind } from './api/analyzeErrors';
 import { validateIllustrationExif } from './illustrationExif';
 import Loading from './components/Loading';
 import { UploadScreen } from './screens/UploadScreen';
@@ -12,7 +14,6 @@ const VibeMapScreen = lazy(() =>
   import('./screens/VibeMapScreen').then((m) => ({ default: m.VibeMapScreen }))
 );
 
-const ANALYZE_ENDPOINT = 'http://localhost:3001/api/analyze';
 const TRANSIENT_RETRY_DELAYS_MS = [1000, 3000] as const;
 const TRANSIENT_ERROR_MESSAGE =
   "Couldn't read this one right now. Sometimes the mirror clouds over. Want to try again?";
@@ -37,27 +38,13 @@ const EMPTY_RESULT: MoodResponse = {
   },
 };
 
-type AnalyzeErrorKind = 'transient' | 'serviceUnavailable' | 'rateLimit' | 'offline';
-
 type AnalyzeErrorState = {
   kind: AnalyzeErrorKind;
   message: string;
 };
 
-type AnalyzeRequestFailureKind =
-  | AnalyzeErrorKind
-  | 'malformedResponse';
-
-type AnalyzeRequestFailure = {
-  kind: AnalyzeRequestFailureKind;
-};
-
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
-
-function isOffline(): boolean {
-  return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
 function toAnalyzeErrorState(kind: AnalyzeErrorKind): AnalyzeErrorState {
@@ -73,87 +60,6 @@ function toAnalyzeErrorState(kind: AnalyzeErrorKind): AnalyzeErrorState {
   }
 }
 
-function isAnalyzeRequestFailure(error: unknown): error is AnalyzeRequestFailure {
-  return Boolean(
-    error &&
-      typeof error === 'object' &&
-      'kind' in error &&
-      typeof (error as { kind?: unknown }).kind === 'string'
-  );
-}
-
-async function requestAnalyze(image: string): Promise<MoodResponse> {
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 20000);
-
-  try {
-    const response = await fetch(ANALYZE_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image }),
-      signal: controller.signal,
-    });
-
-    const raw = await response.text();
-    let payload: unknown = null;
-
-    if (raw) {
-      try {
-        payload = JSON.parse(raw);
-      } catch {
-        throw { kind: 'malformedResponse' } satisfies AnalyzeRequestFailure;
-      }
-    }
-
-    if (!response.ok) {
-      const code =
-        payload && typeof payload === 'object' && 'code' in payload
-          ? (payload as { code?: unknown }).code
-          : null;
-
-      if (code === 'MALFORMED_AI_RESPONSE') {
-        throw { kind: 'malformedResponse' } satisfies AnalyzeRequestFailure;
-      }
-
-      if (response.status === 429) {
-        throw { kind: 'rateLimit' } satisfies AnalyzeRequestFailure;
-      }
-
-      if (response.status === 503 || response.status === 529) {
-        throw { kind: 'serviceUnavailable' } satisfies AnalyzeRequestFailure;
-      }
-
-      throw { kind: 'transient' } satisfies AnalyzeRequestFailure;
-    }
-
-    if (!payload || typeof payload !== 'object') {
-      throw { kind: 'malformedResponse' } satisfies AnalyzeRequestFailure;
-    }
-
-    return payload as MoodResponse;
-  } catch (error) {
-    if (isAnalyzeRequestFailure(error)) {
-      throw error;
-    }
-
-    if (isOffline()) {
-      throw { kind: 'offline' } satisfies AnalyzeRequestFailure;
-    }
-
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      throw { kind: 'transient' } satisfies AnalyzeRequestFailure;
-    }
-
-    if (error instanceof TypeError) {
-      throw { kind: 'transient' } satisfies AnalyzeRequestFailure;
-    }
-
-    throw { kind: 'transient' } satisfies AnalyzeRequestFailure;
-  } finally {
-    window.clearTimeout(timeoutId);
-  }
-}
-
 function formatJournalDate(now: Date) {
   const dd = String(now.getDate()).padStart(2, '0');
   const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -162,15 +68,6 @@ function formatJournalDate(now: Date) {
   const dmy = `${dd}/${mm}/${yyyy}`;
   const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long' }).format(now);
   return { iso, dmy, weekday };
-}
-
-function getSessionId(): string {
-  let sessionId = localStorage.getItem('vibe_session_id');
-  if (!sessionId) {
-    sessionId = crypto.randomUUID();
-    localStorage.setItem('vibe_session_id', sessionId);
-  }
-  return sessionId;
 }
 
 function App() {
@@ -185,14 +82,10 @@ function App() {
   const [manualOnly, setManualOnly] = useState(false);
 
   useEffect(() => {
-    const sessionId = getSessionId();
-    fetch('http://localhost:3001/api/entries', {
-      headers: { 'x-session-id': sessionId },
-    })
-      .then((r) => r.json())
-      .then((data: { entries?: unknown[] } | unknown[]) => {
-        const list = Array.isArray(data) ? data : data.entries ?? [];
-        setScreen(Array.isArray(list) && list.length > 0 ? 'journal' : 'upload');
+    api
+      .getEntries()
+      .then((entries) => {
+        setScreen(entries.length > 0 ? 'journal' : 'upload');
       })
       .catch(() => {
         setScreen('upload');
@@ -246,10 +139,15 @@ function App() {
     reader.readAsDataURL(file);
   };
 
+  const handleSelectDrawing = (drawingImage: string) => {
+    clearIllustrationState();
+    setImage(drawingImage);
+  };
+
   const analyzeVibe = async () => {
     if (!image) return;
 
-    if (isOffline()) {
+    if (!isDemo && isOffline()) {
       setAnalyzeError(toAnalyzeErrorState('offline'));
       return;
     }
@@ -263,7 +161,7 @@ function App() {
 
       while (true) {
         try {
-          const data = await requestAnalyze(image);
+          const data = await api.analyze(image);
           setResult(data);
           setManualOnly(false);
           setScreen('result');
@@ -325,24 +223,16 @@ function App() {
     refineInput: string
   ): Promise<void> => {
     if (!image || !result) return;
-    const sessionId = getSessionId();
     try {
-      await fetch('http://localhost:3001/api/entries', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-session-id': sessionId,
+      await api.saveEntry({
+        image,
+        vibeData: result,
+        feedback: {
+          type: feedbackType,
+          note,
+          ownTitle,
+          refineInput: refineInput || refinementInput,
         },
-        body: JSON.stringify({
-          image,
-          vibeData: result,
-          feedback: {
-            type: feedbackType,
-            note,
-            ownTitle,
-            refineInput: refineInput || refinementInput,
-          },
-        }),
       });
     } catch (error) {
       console.error('Error saving entry:', error);
@@ -466,6 +356,7 @@ function App() {
       uploadError={uploadError}
       analyzeError={analyzeError}
       onImageChange={handleImageChange}
+      onSelectDrawing={handleSelectDrawing}
       onAnalyze={analyzeVibe}
       onDescribeItMyself={handleDescribeItMyself}
       onGoToJournal={() => setScreen('journal')}
